@@ -1,0 +1,93 @@
+DOCUMENTATION TECHNIQUE - Générateur de scripts Bash commentés
+===========================================================
+
+CONTESTE
+--------
+Cet outil génère des scripts Bash complets et commentés à partir d'une description en langage naturel d'une tâche SysAdmin. 
+Dans un contexte réel, les ingénieurs système passent beaucoup de temps à écrire des scripts d'automatisation répétitifs (sauvegarde, monitoring, maintenance). 
+L'outil accélère cette tâche en produisant du code robuste, documenté et prêt à l'emploi après adaptation minimale des chemins/variables.
+
+TECHNIQUE DE PROMPTING UTILISÉE
+-------------------------------
+L'outil combine plusieurs techniques avancées :
+
+- PERSONA : "Ingénieur système Linux senior spécialisé Bash" - oriente le ton technique et les bonnes pratiques (set -euo pipefail, gestion erreurs, etc.)
+- FEW-SHOT : 2 exemples précis d'entrée/sortie attendue pour guider le modèle sur le niveau de détail requis
+- FORMAT D'ENTRÉE/SORTIE STRICT : [OBJECTIF]/[ENVIRONNEMENT]/[NIVEAU]/[CONTRAINTES] → sections fixes (Résumé/Script/Explications/Vigilance)
+- CHAIN-OF-THOUGHT IMPLICITE : séparation Résumé → Script → Explications → Vigilance force un raisonnement structuré
+
+Ce choix répond aux exigences "technique avancée" du projet avec une approche pragmatique pour un usage SysAdmin.
+
+ÉVOLUTION DU PROMPT (v1 → v2 → vFinal)
+--------------------------------------
+
+Version v1 (simple)
+-------------------
+> "Tu es un assistant. Écris-moi un script bash qui sauvegarde /var/www"
+
+Limites v1 : 
+- Pas de structure d'entrée → ambiguïté
+- Pas de format de sortie fixe → réponse désorganisée
+- Pas de bonnes pratiques Bash → code potentiellement dangereux
+- Niveau utilisateur non pris en compte
+
+Version v2 (structurée) 
+-----------------------
+> "Tu es un expert Bash. Écris un script de sauvegarde avec commentaires.
+> Format : Résumé + Script + Explications"
+
+Améliorations v1→v2 : persona + structure sortie
+Limites v2 : 
+- Entrée libre → descriptions floues
+- Pas d'exemples → modèle peut dévier du niveau de détail souhaité
+- Pas de règles de sécurité explicites
+
+Version vFinal (optimisée)
+--------------------------
+Prompt complet précédent avec :
++ Format entrée standardisé [OBJECTIF]/[ENVIRONNEMENT]/[NIVEAU]/[CONTRAINTES]
++ Few-shot avec 2 exemples précis
++ Règles sécurité strictes (pas de rm -rf non justifié, variables paramétrables)
++ Structure sortie 4 sections fixes
+
+EXEMPLES D'USAGE (2-3 CAS RÉELS)
+--------------------------------
+
+Cas 1 : Redémarrage service Nginx
+Input :
+[OBJECTIF] Redémarrer nginx et vérifier qu'il est actif après
+[ENVIRONNEMENT] Debian 12 systemd
+[NIVEAU] debutant
+[CONTRAINTES] Log dans /var/log/nginx_restart.log
+
+Output attendu :
+## Résumé : Script simple redémarrage nginx avec vérification status et logging
+## Script Bash commenté : [code bash complet avec shebang, set -euo pipefail, systemctl, logging]
+## Explications : ce que fait chaque partie
+## Points vigilance : sudo requis, nom service à adapter
+
+Cas 2 : Sauvegarde /var/www avec rotation 7j
+Input :
+[OBJECTIF] Sauvegarder /var/www quotidiennement avec rotation 7 jours
+[ENVIRONNEMENT] Ubuntu 22.04
+[NIVEAU] intermediaire
+[CONTRAINTES] /backup/www, exclure node_modules, log erreurs
+
+Output attendu :
+Script avec : 
+- Variables paramétrables (SRC_DIR, BACKUP_DIR, RETENTION_DAYS)
+- Rotation archives (find + suppression anciennes)
+- Exclusion patterns (.gitignore style)
+- Test espace disque avant backup
+- Logging structuré
+
+Cas 3 : [À tester] Surveillance disque + alerte
+Input similaire avec monitoring df -h + mail si >90%
+
+LIMITES DE L'OUTIL
+------------------
+- Ne connaît pas l'environnement réel (présence des outils, versions, configs)
+- Doit être relu/testé avant exécution en production (surtout root)
+- Complexité limitée aux tâches SysAdmin classiques (pas d'algorithmes complexes)
+- Dépend de la qualité de la description utilisateur (prompts flous = scripts flous)
+- Pas d'intégration native avec outils existants (Ansible, systemd timers)

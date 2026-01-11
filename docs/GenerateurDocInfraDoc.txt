@@ -1,0 +1,109 @@
+DOCUMENTATION TECHNIQUE - Generateur de documentation d'infrastructure
+=====================================================================
+
+CONTEXTE
+--------
+L'outil genere documentation complete et actionnable d'infrastructure 
+a partir d'une description architecture. Probleme reel : les SysAdmin 
+documentent mal/incompletement, rendant onboarding, maintenance et 
+incidents critiques difficiles.
+
+L'outil produit : schemas Mermaid, inventaires, procedures deploiement, 
+surveillance, maintenance, rollback - pret pour GitOps/Runbooks.
+
+TECHNIQUE DE PROMPTING UTILISEE
+-------------------------------
+
+PERSONA + TEMPLATE STRUCTURE FIXE + FEW-SHOT
+
+1. PERSONA : "Technical Writer SRE" → ton professionnel, GitOps-ready
+2. TEMPLATE 7 SECTIONS OBLIGATOIRES → standardisation parfaite
+3. FEW-SHOT : LEMP + K8s → niveau detail, schemas Mermaid
+4. FORMAT STRICT : [ARCHITECTURE]/[CONTEXTE] → sortie structurée
+
+Justification : Template fixe garantit completude, persona SRE assure 
+qualite technique/production-ready.
+
+EVOLUTION DU PROMPT v1→v2→vFinal
+---------------------------------
+
+v1 Simple
+---------
+> "Documente ma stack Nginx+MySQL"
+
+Problemes :
+- Texte libre non-structure
+- Pas de schema/inventaire/procedures
+- Contenu marketing vs technique
+- Manque rollback/maintenance
+
+v2 Structuree
+-------------
+> "Tu es expert doc infra. Ecris doc Nginx+PHP+MySQL avec schema"
+
+Ameliorations : persona + schema basique
+Problemes :
+- Sections aleatoires
+- Commandes partielles
+- Pas de standards (OS, monitoring)
+- Format entree libre
+
+vFinal Optimise
+---------------
++ TEMPLATE 7 SECTIONS fixes (Resume→Schema→Inventaire→Deploiement→...)
++ Few-shot LEMP/K8s avec Mermaid
++ Standards techniques explicites (Debian12, Prometheus)
++ Commandes EXACTES copier-coller
+
+EXEMPLES D'USAGE (3 CAS)
+------------------------
+
+Cas 1 : Stack LEMP classique
+Input :
+[ARCHITECTURE] Nginx + PHP-FPM + MySQL
+[CONTEXTE] Staging blog
+
+Output :
+graph LR
+  Internet --> LB[Nginx LB]
+  LB --> W1[Web01 PHP-FPM]
+  W1 --> DB[MySQL 10.0.1.20]
+
+| Hostname | IP | Role | Services |
+| web01 | 10.0.1.10 | Web | nginx php8.2-fpm |
+| db01  | 10.0.1.20 | DB | mysql-server |
+
+Deploiement :
+1. apt install nginx php8.2-fpm php8.2-mysql mysql-server
+2. systemctl enable nginx php8.2-fpm mysql
+3. ufw allow 80,443
+
+Cas 2 : Kubernetes 3 nodes
+Input :
+[ARCHITECTURE] 3 nodes K8s + Nginx Ingress + PostgreSQL
+[CONTEXTE] Production
+
+Output :
+graph TB
+  C[Client] --> LB[Nginx Ingress]
+  LB --> NS[Namespace prod]
+  NS --> DEP[Deployment API]
+  DEP --> PV[PostgreSQL PVC]
+
+Cas 3 : HAProxy + conteneurs
+Input :
+[ARCHITECTURE] HAProxy + 3 Docker nodes
+
+Output attendu : Load balancing, healthchecks, docker-compose
+
+LIMITES DE L'OUTIL
+------------------
+1. Schemas Mermaid complexes limites (100+ nodes)
+2. Pas d'integration auto avec outils existants (Terraform, Ansible)
+3. Standards fixes (Debian12/Prometheus) → adaptation manuelle
+4. Expertise Linux/conteneurs → mainframe/cisco limite
+5. Documentation statique → pas de generateur dynamique
+6. Dependance qualite description architecture
+
+Fichier : /docs/05-generateur-doc-infra.md
+==========================================

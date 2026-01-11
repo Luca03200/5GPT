@@ -1,0 +1,14 @@
+Contexte : 
+L’outil "Analyseur de logs Apache/Nginx avec diagnostic" aide un administrateur système à analyser rapidement des logs d’accès et d’erreurs pour identifier des problèmes de production : erreurs HTTP, lenteurs, pics de charge, attaques, ou mauvaise configuration. Dans un contexte réel, les logs sont volumineux, difficiles à lire et à corréler, ce qui rend le diagnostic manuel long et source d’erreurs.
+
+Technique de prompting utilisée
+L’outil repose sur plusieurs techniques de prompting.
+  - Persona : le modèle est cadré comme un expert SysAdmin Linux spécialisé Apache/Nginx, ce qui oriente le ton, le vocabulaire et le type de recommandations.
+
+  - Structuration de l’entrée : le prompt impose un format [SERVER] / [CONTEXT] / [LOGS], ce qui réduit l’ambiguïté et facilite l’analyse.
+
+  - Structuration de la sortie : sections imposées (Résumé, Problèmes détectés, Analyse détaillée, Actions recommandées, Questions) pour des réponses exploitables dans un contexte pro.
+
+  - Chain-of-thought guidée (sans l’expliciter) : le prompt demande de séparer faits observables, hypothèses et recommandations, ce qui force le modèle à raisonner étape par étape avant de conclure.
+
+Ce choix de combinaison persona + format d’I/O + guidage du raisonnement répond directement aux exigences de « prompts optimisés » avec techniques avancées.

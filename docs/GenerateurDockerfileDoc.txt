@@ -1,0 +1,113 @@
+DOCUMENTATION TECHNIQUE - Createur de Dockerfile optimises
+=========================================================
+
+CONTEXTE
+--------
+L'outil "Createur de Dockerfile optimises" genere des Dockerfile production-ready a partir d'une description technique simple. 
+Problème reel : les developpeurs juniors/DevsOps debutants produisent souvent des images Docker :
+- Trop lourdes (>1GB pour des apps simples)
+- Insecure (root user, secrets en clair)
+- Non-reproductibles (FROM latest, COPY . premier)
+- Sans bonnes pratiques (pas de healthcheck, multi-stage oublie)
+
+Cet outil standardise la production de Dockerfile optimises (taille <200MB, non-root, cache-friendly).
+
+TECHNIQUE DE PROMPTING UTILISEE
+-------------------------------
+
+FEW-SHOT + PERSONA + STRUCTURE STRICTE
+
+1. PERSONA : "DevOps senior specialise Docker optimisation" → ton expert, bonnes pratiques implicites
+2. FEW-SHOT : 2 exemples concrets Node.js/Python → guide le niveau de detail et structure attendue
+3. FORMAT ENTREE/SORTIE : [APPLICATION]/[ENV]/[MODE]/[CONTRAINTES] → 5 sections fixes
+4. REGLES OBLIGATOIRES explicites → contraint le modele (multi-stage, non-root, etc.)
+
+Choix justifie : Few-shot efficace pour generation code structuree, persona garantit qualite technique.
+
+EVOLUTION DU PROMPT (v1→v2→vFinal)
+-----------------------------------
+
+v1 Simple
+---------
+> "Ecris un Dockerfile pour une API Node.js"
+
+Problemes :
+- FROM node:latest (non-reproductible)
+- COPY . . en premier (cache invalide)
+- root user
+- Pas de healthcheck/expose/labels
+- Taille image ~1.2GB
+
+v2 Structuree
+-------------
+> "Tu es expert Docker. Ecris Dockerfile Node.js production avec comments"
+
+Ameliorations : persona + quelques commentaires
+Problemes restants :
+- Pas de multi-stage systematique
+- COPY package.json oublie
+- root toujours
+- Pas de .dockerignore
+- Entree libre → ambigu
+
+vFinal Optimise (prompt precedent)
+----------------------------------
++ Few-shot 2 exemples Node/Python
++ Format entree 6 champs stricts
++ 8 REGLES OBLIGATOIRES codees
++ .dockerignore automatique
++ Securite absolue (non-root obligatoire)
+
+EXEMPLES D'USAGE (3 CAS)
+------------------------
+
+Cas 1 : API Node.js Express
+Input:
+[APPLICATION] API Express + Prisma ORM
+[ENVIRONNEMENT] node:20-alpine
+[MODE] production
+[CONTRAINTES] <150MB
+[PORTS] 3000
+[volumes] /app/uploads
+
+Output attendu:
+FROM node:20-alpine AS deps
+WORKDIR /app
+COPY package*.json .
+RUN npm ci --only=production
+
+FROM node:20-alpine AS runner
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN chown -R node:node /app
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s CMD wget -q --spider http://localhost:3000/health || exit 1
+
+Cas 2 : Python FastAPI
+Input:
+[APPLICATION] FastAPI + SQLAlchemy
+[ENVIRONNEMENT] python:3.12-slim
+[MODE] production
+[CONTRAINTES] PostgreSQL client, <300MB
+
+Output attendu:
+Multi-stage pip cache + runtime slim + psycopg2-binary
+
+Cas 3 : PHP-FPM Nginx (stack LEMP)
+Input:
+[APPLICATION] Laravel + PHP 8.3 FPM
+[ENVIRONNEMENT] Ubuntu 24.04
+[MODE] production
+
+Output attendu:
+Dockerfile PHP-FPM + nginx.conf inline + volumes /var/www/html
+
+LIMITES DE L'OUTIL
+------------------
+1. Ne gere pas architectures multi-plateforme (ARM/x86) automatiquement
+2. Pas d'analyse automatique package.json/requirements.txt → deps manuelles
+3. Multi-stage parfois contre-performant (rebuild complet si source change)
+4. Ne valide pas Dockerfile (docker build --no-cache obligatoire pour verifier)
+5. Build context inconnu → COPY src/ au lieu de . parfois oublie
+6. Secrets management (ARG pour buildkit) limite a des cas simples

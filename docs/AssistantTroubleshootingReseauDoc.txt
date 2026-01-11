@@ -1,0 +1,99 @@
+DOCUMENTATION TECHNIQUE - Assistant troubleshooting reseau
+=========================================================
+
+CONTEXTE
+--------
+L'outil diagnostique les problemes reseau selon methodologie OSI structuree.
+Probleme reel : les SysAdmin perdent du temps a executer commandes aleatoirement
+sans methodologie, passant du ping a iptables sans logique.
+
+L'outil impose un diagnostic bottom-up OSI : Couche1 → Couche7 avec commandes
+copier-coller ready et priorisation des actions (quick wins → solutions complexes).
+
+TECHNIQUE DE PROMPTING UTILISEE
+-------------------------------
+
+CHAIN-OF-THOUGHT OSI + PERSONA + FEW-SHOT
+
+1. PERSONA : "Network Engineer CCNP certifie" → expertise reseau Linux/cloud
+2. CHAIN-OF-THOUGHT : Methodologie OSI obligatoire (C1→C2→C3→C4→C7)
+3. FEW-SHOT : 2 exemples concrets (site inaccessible, SSH timeout)
+4. FORMAT STRICT : [SYMPTOME]/[CONTEXTE]/[COMMANDES] → 5 sections fixes
+
+Justification : CoT OSI force raisonnement structure, few-shot donne niveau detail.
+
+EVOLUTION DU PROMPT v1→v2→vFinal
+---------------------------------
+
+v1 Simple
+---------
+> "Mon site est inaccessible, aide-moi"
+
+Problemes :
+- Reponses generiques sans commandes precises
+- Pas de priorisation OSI
+- Diagnostic aleatoire selon humeur modele
+- Commandes partielles
+
+v2 Structuree
+-------------
+> "Tu es expert reseau. Site inaccessible : ping OK, curl timeout. Que faire ?"
+
+Ameliorations : contexte + persona
+Problemes :
+- Pas de methodologie systematique
+- Commandes proposees sans priorite
+- Pas de format entree standard
+
+vFinal Optimise
+---------------
++ CHAIN-OF-THOUGHT OSI explicite (C1→C7)
++ Format entree 5 champs stricts
++ Few-shot 2 cas (site/SSH)
++ Commandes EXACTES copier-coller
++ Probabilites hypotheses (%)
+
+EXEMPLES D'USAGE (3 CAS)
+------------------------
+
+Cas 1 : Site interne inaccessible
+Input :
+[SYMPTOME] Site 192.168.1.10:80 inaccessible
+[COMMANDES] ping OK, curl timeout, nginx listening
+
+Output :
+## Couche OSI suspectee : Couche 4 (80 ouvert localement)
+## Commandes immediates :
+$ iptables -L -n -v | grep 80
+$ ss -tlnp | grep :80
+$ tcpdump -i any port 80 -c 10
+## Hypothese : Firewall bloque (80%)
+## Actions : iptables rules, ufw status
+
+Cas 2 : SSH timeout externe
+Input :
+[SYMPTOME] SSH IP_publique timeout
+[COMMANDES] ssh localhost OK
+
+Output :
+## Couche OSI : 3/4 (routing externe)
+## Commandes : nc -zv IP_pub 22, fail2ban status
+## Hypothese : Fail2ban (60%), security group (30%)
+
+Cas 3 : DNS resolution lente
+Input :
+[SYMPTOME] nslookup google.com lent (>5s)
+[COMMANDES] dig google.com → timeout
+
+Output attendu :
+## Couche OSI : 3 (DNS)
+## Commandes : cat /etc/resolv.conf, systemctl status systemd-resolved
+
+LIMITES DE L'OUTIL
+------------------
+1. Analyse statique : ne voit pas trafic temps reel (wireshark)
+2. Pas d'acces systeme reel → hypotheses uniquement
+3. Expertise Linux/Debian → Windows/cisco limite
+4. Complexite cloud (VPC peering, NACL) parfois oubliee
+5. tcpdump/iptraf commandes lecture seule uniquement
+6. Pas de corrélation temporelle entre symptomes
